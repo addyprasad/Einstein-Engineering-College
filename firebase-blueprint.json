@@ -1,0 +1,465 @@
+{
+  "entities": {
+    "Admin": {
+      "title": "Admin",
+      "description": "Authorized college administrator account allowed to manage exam sessions, student registrations, and official college announcements.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "designation": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "name", "designation", "createdAt"]
+    },
+    "Student": {
+      "title": "Student",
+      "description": "Registered student profile at Einstein Engineering College containing academic enrollment and contact details (PII isolated).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "rollNumber": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-/]+$"
+        },
+        "department": {
+          "type": "string",
+          "enum": [
+            "Computer Science",
+            "Electronics & Communication",
+            "Mechanical Engineering",
+            "Electrical Engineering",
+            "Civil Engineering",
+            "Information Technology"
+          ]
+        },
+        "semester": {
+          "type": "integer"
+        },
+        "batchYear": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 12
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 24
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "fullName",
+        "rollNumber",
+        "department",
+        "semester",
+        "batchYear",
+        "phone",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ReadAlert": {
+      "title": "ReadAlert",
+      "description": "Tracks that a student has acknowledged or read an official college announcement.",
+      "type": "object",
+      "properties": {
+        "announcementId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "readAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["announcementId", "readAt"]
+    },
+    "ExamSession": {
+      "title": "ExamSession",
+      "description": "Official semester examination schedule published by the Controller of Examinations.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 140
+        },
+        "academicTerm": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 40
+        },
+        "department": {
+          "type": "string",
+          "enum": [
+            "All Departments",
+            "Computer Science",
+            "Electronics & Communication",
+            "Mechanical Engineering",
+            "Electrical Engineering",
+            "Civil Engineering",
+            "Information Technology"
+          ]
+        },
+        "semester": {
+          "type": "integer"
+        },
+        "registrationOpenDate": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 20
+        },
+        "registrationDeadline": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 20
+        },
+        "examStartDate": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 20
+        },
+        "examEndDate": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 20
+        },
+        "examFee": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["upcoming", "open", "closed"]
+        },
+        "subjects": {
+          "type": "array",
+          "description": "List of up to 12 subjects formatted as CODE · Title"
+        },
+        "instructions": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1200
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "academicTerm",
+        "department",
+        "semester",
+        "registrationOpenDate",
+        "registrationDeadline",
+        "examStartDate",
+        "examEndDate",
+        "examFee",
+        "status",
+        "subjects",
+        "instructions",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Registration": {
+      "title": "Registration",
+      "description": "A student's semester examination registration record, keyed deterministically as sessionId_studentUid.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "sessionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "sessionTitle": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 140
+        },
+        "academicTerm": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 40
+        },
+        "studentUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "studentEmail": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "studentName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "rollNumber": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-/]+$"
+        },
+        "department": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "semester": {
+          "type": "integer"
+        },
+        "selectedSubjects": {
+          "type": "array",
+          "description": "Up to 12 selected exam subjects"
+        },
+        "examFee": {
+          "type": "number"
+        },
+        "paymentReference": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 64
+        },
+        "hallTicketNumber": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 40
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "approved", "rejected"]
+        },
+        "adminRemarks": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 400
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "sessionId",
+        "sessionTitle",
+        "academicTerm",
+        "studentUid",
+        "studentEmail",
+        "studentName",
+        "rollNumber",
+        "department",
+        "semester",
+        "selectedSubjects",
+        "examFee",
+        "paymentReference",
+        "hallTicketNumber",
+        "status",
+        "adminRemarks",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Announcement": {
+      "title": "Announcement",
+      "description": "Official college notification, exam circular, or urgent alert visible to students and visitors.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "category": {
+          "type": "string",
+          "enum": ["exam", "urgent", "academic", "event", "holiday"]
+        },
+        "priority": {
+          "type": "string",
+          "enum": ["high", "normal"]
+        },
+        "department": {
+          "type": "string",
+          "enum": [
+            "All Departments",
+            "Computer Science",
+            "Electronics & Communication",
+            "Mechanical Engineering",
+            "Electrical Engineering",
+            "Civil Engineering",
+            "Information Technology"
+          ]
+        },
+        "semester": {
+          "type": "string",
+          "enum": ["All", "1", "2", "3", "4", "5", "6", "7", "8"]
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 280
+        },
+        "body": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 4000
+        },
+        "publishedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "publishedByName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "pinned": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "category",
+        "priority",
+        "department",
+        "semester",
+        "summary",
+        "body",
+        "publishedBy",
+        "publishedByName",
+        "pinned",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/Admin" },
+      "description": "Authorized college administrator whitelist."
+    },
+    "/students/{uid}": {
+      "schema": { "$ref": "#/entities/Student" },
+      "description": "Private student academic profiles keyed by Firebase Auth UID."
+    },
+    "/students/{uid}/readAlerts/{announcementId}": {
+      "schema": { "$ref": "#/entities/ReadAlert" },
+      "description": "Per-student read receipt markers for announcements and alerts."
+    },
+    "/examSessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/ExamSession" },
+      "description": "Official college semester examination windows and subject lists."
+    },
+    "/registrations/{registrationId}": {
+      "schema": { "$ref": "#/entities/Registration" },
+      "description": "Semester exam registrations submitted by students, reviewed by college administrators."
+    },
+    "/announcements/{announcementId}": {
+      "schema": { "$ref": "#/entities/Announcement" },
+      "description": "Official college notices, exam circulars, and urgent alerts."
+    }
+  }
+}

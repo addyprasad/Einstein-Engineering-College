@@ -1,0 +1,6 @@
+{
+  "name": "Einstein Engineering College",
+  "description": "Official academic portal for Einstein Engineering College offering semester exam registration, hall tickets, live college notifications, and separate student and administrator workspaces.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

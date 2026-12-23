@@ -1,0 +1,329 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny catch-all safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedEmail() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedEmail() && request.auth.token.email == 'adityaprasadp233@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isVerifiedEmail() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidDepartment(dept) {
+      return dept in [
+        'Computer Science',
+        'Electronics & Communication',
+        'Mechanical Engineering',
+        'Electrical Engineering',
+        'Civil Engineering',
+        'Information Technology'
+      ];
+    }
+
+    function isValidDepartmentOrAll(dept) {
+      return dept == 'All Departments' || isValidDepartment(dept);
+    }
+
+    function isValidStringList(listVal, minLen, maxLen) {
+      return listVal is list &&
+        listVal.size() >= minLen &&
+        listVal.size() <= maxLen &&
+        (listVal.size() == 0 || (listVal[0] is string && listVal[0].size() >= 2 && listVal[0].size() <= 120));
+    }
+
+    // Validation blueprints
+    function isValidAdmin(data) {
+      return data.keys().hasAll(['uid', 'email', 'name', 'designation', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'name', 'designation', 'createdAt']) &&
+        isValidId(data.uid) &&
+        data.email is string && data.email.size() >= 5 && data.email.size() <= 160 &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 100 &&
+        data.designation is string && data.designation.size() >= 2 && data.designation.size() <= 100 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidStudent(data) {
+      return data.keys().hasAll(['uid', 'email', 'fullName', 'rollNumber', 'department', 'semester', 'batchYear', 'phone', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'fullName', 'rollNumber', 'department', 'semester', 'batchYear', 'phone', 'createdAt', 'updatedAt']) &&
+        isValidId(data.uid) &&
+        data.email is string && data.email.size() >= 5 && data.email.size() <= 160 &&
+        data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 100 &&
+        data.rollNumber is string && data.rollNumber.size() >= 4 && data.rollNumber.size() <= 32 && data.rollNumber.matches('^[a-zA-Z0-9_\\-/]+$') &&
+        isValidDepartment(data.department) &&
+        data.semester is int && data.semester >= 1 && data.semester <= 8 &&
+        data.batchYear is string && data.batchYear.size() >= 4 && data.batchYear.size() <= 12 &&
+        data.phone is string && data.phone.size() <= 24 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidReadAlert(data) {
+      return data.keys().hasAll(['announcementId', 'readAt']) &&
+        data.keys().hasOnly(['announcementId', 'readAt']) &&
+        isValidId(data.announcementId) &&
+        data.readAt is timestamp;
+    }
+
+    function isValidExamSession(data) {
+      return data.keys().hasAll([
+          'id', 'title', 'academicTerm', 'department', 'semester',
+          'registrationOpenDate', 'registrationDeadline', 'examStartDate', 'examEndDate',
+          'examFee', 'status', 'subjects', 'instructions', 'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'title', 'academicTerm', 'department', 'semester',
+          'registrationOpenDate', 'registrationDeadline', 'examStartDate', 'examEndDate',
+          'examFee', 'status', 'subjects', 'instructions', 'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.title is string && data.title.size() >= 3 && data.title.size() <= 140 &&
+        data.academicTerm is string && data.academicTerm.size() >= 3 && data.academicTerm.size() <= 40 &&
+        isValidDepartmentOrAll(data.department) &&
+        data.semester is int && data.semester >= 1 && data.semester <= 8 &&
+        data.registrationOpenDate is string && data.registrationOpenDate.size() >= 8 && data.registrationOpenDate.size() <= 20 &&
+        data.registrationDeadline is string && data.registrationDeadline.size() >= 8 && data.registrationDeadline.size() <= 20 &&
+        data.examStartDate is string && data.examStartDate.size() >= 8 && data.examStartDate.size() <= 20 &&
+        data.examEndDate is string && data.examEndDate.size() >= 8 && data.examEndDate.size() <= 20 &&
+        data.examFee is number && data.examFee >= 0 && data.examFee <= 100000 &&
+        data.status in ['upcoming', 'open', 'closed'] &&
+        isValidStringList(data.subjects, 1, 12) &&
+        data.instructions is string && data.instructions.size() <= 1200 &&
+        isValidId(data.createdBy) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidRegistration(data) {
+      return data.keys().hasAll([
+          'id', 'sessionId', 'sessionTitle', 'academicTerm', 'studentUid',
+          'studentEmail', 'studentName', 'rollNumber', 'department', 'semester',
+          'selectedSubjects', 'examFee', 'paymentReference', 'hallTicketNumber',
+          'status', 'adminRemarks', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'sessionId', 'sessionTitle', 'academicTerm', 'studentUid',
+          'studentEmail', 'studentName', 'rollNumber', 'department', 'semester',
+          'selectedSubjects', 'examFee', 'paymentReference', 'hallTicketNumber',
+          'status', 'adminRemarks', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.sessionId) &&
+        data.sessionTitle is string && data.sessionTitle.size() >= 3 && data.sessionTitle.size() <= 140 &&
+        data.academicTerm is string && data.academicTerm.size() >= 3 && data.academicTerm.size() <= 40 &&
+        isValidId(data.studentUid) &&
+        data.studentEmail is string && data.studentEmail.size() >= 5 && data.studentEmail.size() <= 160 &&
+        data.studentName is string && data.studentName.size() >= 2 && data.studentName.size() <= 100 &&
+        data.rollNumber is string && data.rollNumber.size() >= 4 && data.rollNumber.size() <= 32 && data.rollNumber.matches('^[a-zA-Z0-9_\\-/]+$') &&
+        isValidDepartment(data.department) &&
+        data.semester is int && data.semester >= 1 && data.semester <= 8 &&
+        isValidStringList(data.selectedSubjects, 1, 12) &&
+        data.examFee is number && data.examFee >= 0 && data.examFee <= 100000 &&
+        data.paymentReference is string && data.paymentReference.size() <= 64 &&
+        data.hallTicketNumber is string && data.hallTicketNumber.size() <= 40 &&
+        data.status in ['pending', 'approved', 'rejected'] &&
+        data.adminRemarks is string && data.adminRemarks.size() <= 400 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAnnouncement(data) {
+      return data.keys().hasAll([
+          'id', 'title', 'category', 'priority', 'department', 'semester',
+          'summary', 'body', 'publishedBy', 'publishedByName', 'pinned',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'title', 'category', 'priority', 'department', 'semester',
+          'summary', 'body', 'publishedBy', 'publishedByName', 'pinned',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.title is string && data.title.size() >= 3 && data.title.size() <= 160 &&
+        data.category in ['exam', 'urgent', 'academic', 'event', 'holiday'] &&
+        data.priority in ['high', 'normal'] &&
+        isValidDepartmentOrAll(data.department) &&
+        data.semester in ['All', '1', '2', '3', '4', '5', '6', '7', '8'] &&
+        data.summary is string && data.summary.size() >= 5 && data.summary.size() <= 280 &&
+        data.body is string && data.body.size() >= 5 && data.body.size() <= 4000 &&
+        isValidId(data.publishedBy) &&
+        data.publishedByName is string && data.publishedByName.size() >= 2 && data.publishedByName.size() <= 100 &&
+        data.pinned is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // 1. Admins directory
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && isVerifiedEmail() && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(uid) && isAdmin() && isValidAdmin(incoming()) &&
+        incoming().uid == uid && incoming().createdAt == request.time;
+      allow update: if isValidId(uid) && isAdmin() && isValidAdmin(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'designation', 'email']);
+      allow delete: if isValidId(uid) && isAdmin() && uid != request.auth.uid;
+    }
+
+    // 2. Student profiles (PII isolated)
+    match /students/{uid} {
+      allow get: if isValidId(uid) && isVerifiedEmail() && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin() || (isVerifiedEmail() && existing().uid == request.auth.uid);
+      allow create: if isValidId(uid) && isVerifiedEmail() && isValidStudent(incoming()) &&
+        request.auth.uid == uid &&
+        incoming().uid == request.auth.uid &&
+        incoming().email == request.auth.token.email &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(uid) && isVerifiedEmail() && isValidStudent(incoming()) && (
+        (
+          request.auth.uid == uid &&
+          incoming().uid == existing().uid &&
+          incoming().email == existing().email &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'fullName', 'rollNumber', 'department', 'semester', 'batchYear', 'phone', 'updatedAt'
+          ])
+        ) || (
+          isAdmin() &&
+          incoming().uid == existing().uid &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time
+        )
+      );
+      allow delete: if isValidId(uid) && isAdmin();
+
+      // Per-student notification read receipts
+      match /readAlerts/{announcementId} {
+        allow get: if isValidId(uid) && isValidId(announcementId) && isVerifiedEmail() && request.auth.uid == uid;
+        allow list: if isValidId(uid) && isVerifiedEmail() && request.auth.uid == uid;
+        allow create: if isValidId(uid) && isValidId(announcementId) && isVerifiedEmail() &&
+          isValidReadAlert(incoming()) &&
+          request.auth.uid == uid &&
+          incoming().announcementId == announcementId &&
+          incoming().readAt == request.time &&
+          exists(/databases/$(database)/documents/announcements/$(announcementId));
+        allow delete: if isValidId(uid) && isValidId(announcementId) && isVerifiedEmail() && request.auth.uid == uid;
+      }
+    }
+
+    // 3. Semester exam sessions (publicly readable schedule, admin-writable)
+    match /examSessions/{sessionId} {
+      allow get: if isValidId(sessionId);
+      allow list: if true;
+      allow create: if isValidId(sessionId) && isAdmin() && isValidExamSession(incoming()) &&
+        incoming().id == sessionId &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(sessionId) && isAdmin() && isValidExamSession(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'academicTerm', 'department', 'semester',
+          'registrationOpenDate', 'registrationDeadline', 'examStartDate', 'examEndDate',
+          'examFee', 'status', 'subjects', 'instructions', 'updatedAt'
+        ]);
+      allow delete: if isValidId(sessionId) && isAdmin();
+    }
+
+    // 4. Semester exam registrations
+    match /registrations/{registrationId} {
+      allow get: if isValidId(registrationId) && isVerifiedEmail() && (
+        isAdmin() || existing().studentUid == request.auth.uid
+      );
+      allow list: if isVerifiedEmail() && (
+        isAdmin() || existing().studentUid == request.auth.uid
+      );
+      allow create: if isValidId(registrationId) && isVerifiedEmail() && isValidRegistration(incoming()) &&
+        incoming().id == registrationId &&
+        registrationId == incoming().sessionId + '_' + request.auth.uid &&
+        incoming().studentUid == request.auth.uid &&
+        incoming().studentEmail == request.auth.token.email &&
+        incoming().status == 'pending' &&
+        incoming().hallTicketNumber == '' &&
+        incoming().adminRemarks == '' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/examSessions/$(incoming().sessionId)) &&
+        get(/databases/$(database)/documents/examSessions/$(incoming().sessionId)).data.status == 'open';
+      allow update: if isValidId(registrationId) && isVerifiedEmail() && isValidRegistration(incoming()) && (
+        (
+          request.auth.uid == existing().studentUid &&
+          existing().status == 'pending' &&
+          incoming().status == 'pending' &&
+          incoming().studentUid == existing().studentUid &&
+          incoming().sessionId == existing().sessionId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['selectedSubjects', 'paymentReference', 'updatedAt'])
+        ) || (
+          isAdmin() &&
+          incoming().id == existing().id &&
+          incoming().studentUid == existing().studentUid &&
+          incoming().sessionId == existing().sessionId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'hallTicketNumber', 'adminRemarks', 'updatedAt'])
+        )
+      );
+      allow delete: if isValidId(registrationId) && isVerifiedEmail() && (
+        isAdmin() || (existing().studentUid == request.auth.uid && existing().status == 'pending')
+      );
+    }
+
+    // 5. College announcements & urgent alerts (publicly readable notices, admin-writable)
+    match /announcements/{announcementId} {
+      allow get: if isValidId(announcementId);
+      allow list: if true;
+      allow create: if isValidId(announcementId) && isAdmin() && isValidAnnouncement(incoming()) &&
+        incoming().id == announcementId &&
+        incoming().publishedBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(announcementId) && isAdmin() && isValidAnnouncement(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().publishedBy == existing().publishedBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'category', 'priority', 'department', 'semester',
+          'summary', 'body', 'pinned', 'updatedAt'
+        ]);
+      allow delete: if isValidId(announcementId) && isAdmin();
+    }
+  }
+}
